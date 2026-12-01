@@ -8,6 +8,7 @@ const { killReplacedProcess } = require("./process_kill");
 const { registerPythonButtons } = require("./python_buttons");
 const { registerSelfUpdate } = require("./self_update");
 const { releaseProject } = require("./release");
+const { registerEpochTimes } = require("./epoch_times");
 
 const ACTION_IDS = ["run", "compile", "deploy", "compiledeploy", "release"];
 const NO_ALL_ACTIONS = ["run", "deploy", "compiledeploy", "release"];
@@ -220,6 +221,7 @@ function activate(context) {
     registerGitSync(context);
     registerPythonButtons(context);
     registerSelfUpdate(context);
+    registerEpochTimes(context);
     context.subscriptions.push(vscode.commands.registerCommand("automaton.configureAll", configureAll));
     context.subscriptions.push(vscode.commands.registerCommand("automaton.openSettings", openSettings));
     context.subscriptions.push(

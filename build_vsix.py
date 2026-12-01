@@ -95,6 +95,9 @@ def build(seed_installed):
         archive.write(ROOT / "python_buttons.js", "extension/python_buttons.js")
         archive.write(ROOT / "self_update.js", "extension/self_update.js")
         archive.write(ROOT / "release.js", "extension/release.js")
+        archive.write(ROOT / "epoch_times.js", "extension/epoch_times.js")
+        archive.write(ROOT / "epoch_picker.js", "extension/epoch_picker.js")
+        archive.write(ROOT / "epoch_format.js", "extension/epoch_format.js")
         archive.write(ROOT / "icon.png", "extension/icon.png")
     return vsix
 
