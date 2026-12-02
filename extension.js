@@ -12,7 +12,7 @@ const { registerEpochTimes } = require("./epoch_times");
 
 const ACTION_IDS = ["run", "compile", "deploy", "compiledeploy", "release"];
 const NO_ALL_ACTIONS = ["run", "deploy", "compiledeploy", "release"];
-const TOOLS_FOLDER = ".tools";
+const TOOLS_FOLDERS = [".tools", "tools"];
 const MAIN_FILE = path.join("src", "main.py");
 
 function isInside(root, file) {
@@ -28,9 +28,9 @@ function gameOfActiveFile(games) {
     return games.find((game) => isInside(game.root, editor.document.uri.fsPath)) || null;
 }
 
-// Scripts in .tools keep the Python run buttons and get none of ours.
+// Scripts in tools and .tools keep the Python run buttons and get none of ours.
 function isInToolsFolder(game, file) {
-    return path.relative(game.root, file).split(path.sep)[0] === TOOLS_FOLDER;
+    return TOOLS_FOLDERS.includes(path.relative(game.root, file).split(path.sep)[0]);
 }
 
 function isProjectMain(game, file) {
