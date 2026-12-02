@@ -90,8 +90,9 @@ async function stopPreviousRuns(action, game) {
     await Promise.all(ended);
 }
 
-// Returns the task's exit code, or null when it did not start.
-async function runAction(action, game) {
+// Returns the task's exit code, or null when it did not start. An unattended compile skips the dialog the compiler
+// shows after a successful build, so Compile and Deploy and the All commands do not wait on it.
+async function runAction(action, game, unattended = false) {
     if (!allowsAction(game, action)) {
         const reason = game.runnable ? "does not support it" : "is in Automaton: Not Runnable";
         vscode.window.showErrorMessage(`${game.displayName} ${reason}, ${ACTION_TITLES[action]} is disabled for it.`);
@@ -101,7 +102,7 @@ async function runAction(action, game) {
         return releaseProject(game);
     }
     if (action === "compiledeploy") {
-        const compileExit = await runAction("compile", game);
+        const compileExit = await runAction("compile", game, true);
         if (compileExit !== 0) {
             return compileExit;
         }
@@ -121,7 +122,7 @@ async function runAction(action, game) {
         game.folder,
         `${ACTION_TITLES[action]} ${game.displayName}`,
         "automaton",
-        buildExecution(action, game)
+        buildExecution(action, game, unattended)
     );
     task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, panel: vscode.TaskPanelKind.Shared, clear: true };
     const execution = await vscode.tasks.executeTask(task);
@@ -137,7 +138,7 @@ async function runActionOnAll(action) {
         return;
     }
     for (const game of games) {
-        await runAction(action, game);
+        await runAction(action, game, true);
     }
 }
 
