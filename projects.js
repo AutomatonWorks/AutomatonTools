@@ -1,6 +1,7 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
+const { deployTarget } = require("./deploy_targets");
 
 // The installed manifest's action rules; an update passes the new manifest's ones instead.
 const OWN_ACTIONS = require("./package.json").automatonActions;
@@ -29,10 +30,11 @@ function folderList(setting) {
     return folders.map((folder) => folder.toLowerCase());
 }
 
-function availableActions(root, runnable, actionDefs) {
+function availableActions(root, label, runnable, actionDefs) {
     return actionDefs
         .filter((action) => runnable || !action.runnableOnly)
         .filter((action) => (action.requires === null) || fs.existsSync(path.join(root, action.requires)))
+        .filter((action) => !action.needsDeployTarget || (deployTarget(label) !== null))
         .map((action) => action.id);
 }
 
@@ -53,7 +55,7 @@ function findGames(actionDefs = OWN_ACTIONS) {
             continue;
         }
         const runnable = !notRunnable.includes(key);
-        const actions = availableActions(root, runnable, actionDefs);
+        const actions = availableActions(root, label, runnable, actionDefs);
         games.push({ folder, root, label, ...detected, inAll: inAll.includes(key), runnable, actions });
     }
     return games;

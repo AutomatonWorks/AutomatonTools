@@ -69,16 +69,28 @@ async function unpushedCommits(root) {
     return parseInt(await git(root, ["rev-list", "--count", `origin/${RELEASE_BRANCH}..HEAD`]), 10);
 }
 
-async function confirmRelease(game, version, unpushed) {
-    const warning = (unpushed > 0)
-        ? `\n\n${unpushed} local commit(s) are not pushed and will not be in it.`
-        : "";
+const RELEASE = "Release";
+const PUSH_AND_RELEASE = "Push and Release";
+
+// Returns null when cancelled, otherwise whether to push first. Only main can be pushed, as that is what gets built.
+async function confirmRelease(game, version, unpushed, onReleaseBranch) {
+    const canPush = (unpushed > 0) && onReleaseBranch;
+    let warning = "";
+    if (canPush) {
+        warning = `\n\n${unpushed} local commit(s) are not pushed: Push and Release sends them first.`;
+    } else if (unpushed > 0) {
+        warning = `\n\n${unpushed} local commit(s) are not on origin/${RELEASE_BRANCH} and will not be in it.`;
+    }
+    const buttons = canPush ? [PUSH_AND_RELEASE, RELEASE] : [RELEASE];
     const choice = await vscode.window.showWarningMessage(
         `Release ${game.displayName} v${version}?`,
-        { modal: true, detail: `GitHub Actions tests and builds origin/${RELEASE_BRANCH}, then publishes the exe.${warning}` },
-        "Release"
+        { modal: true, detail: `GitHub Actions tests and builds origin/${RELEASE_BRANCH}, then publishes the release.${warning}` },
+        ...buttons
     );
-    return choice === "Release";
+    if (choice === undefined) {
+        return null;
+    }
+    return choice === PUSH_AND_RELEASE;
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -117,8 +129,14 @@ async function offerLink(show, message, label, url) {
 async function release(game) {
     const version = fs.readFileSync(path.join(game.root, "src", "VERSION"), "utf8").trim();
     const repo = await githubRepo(game.root);
-    if (!(await confirmRelease(game, version, await unpushedCommits(game.root)))) {
+    const onReleaseBranch = (await git(game.root, ["rev-parse", "--abbrev-ref", "HEAD"])) === RELEASE_BRANCH;
+    const pushFirst = await confirmRelease(game, version, await unpushedCommits(game.root), onReleaseBranch);
+    if (pushFirst === null) {
         return null;
+    }
+    if (pushFirst) {
+        log.appendLine(`${game.displayName}: pushing ${RELEASE_BRANCH}`);
+        await git(game.root, ["push", "origin", RELEASE_BRANCH]);
     }
     const token = await githubToken(game.root, repo);
     const dispatchedAt = Date.now();

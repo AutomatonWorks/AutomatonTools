@@ -1,17 +1,18 @@
 import json
 from pathlib import Path
 
-DEFAULT_PROJECTS = ["GI-Automaton", "HSR-Automaton", "ZZZ-Automaton", "AutomatonManager"]
+DEFAULT_PROJECTS = ["GI-Automaton", "HSR-Automaton", "ZZZ-Automaton", "Manager"]
 DEFAULT_ALL = ["GI-Automaton", "ZZZ-Automaton"]
 DEFAULT_PULL = DEFAULT_PROJECTS + ["GUI", "commons", "Yorha", "internal-tools", "AutomatonTools"]
 
-# id, title, has All, editor icon, only for runnable projects, file the project needs (relative to its root)
+# id, title, has All, editor icon, only for runnable projects, file the project needs (relative to its root),
+# needs an entry in automaton.deployTargets
 ACTIONS = [
-    ("run", "Run", False, "$(play)", True, None),
-    ("compile", "Compile", True, "$(gear)", True, None),
-    ("deploy", "Deploy", False, None, False, "deploy.py"),
-    ("compiledeploy", "Compile and Deploy", False, None, True, "deploy.py"),
-    ("release", "Release", False, None, False, ".github/workflows/release.yml"),
+    ("run", "Run", False, "$(play)", True, None, False),
+    ("compile", "Compile", True, "$(gear)", True, None, False),
+    ("deploy", "Deploy", False, None, False, None, True),
+    ("compiledeploy", "Compile and Deploy", False, None, True, None, True),
+    ("release", "Release", False, None, False, ".github/workflows/release.yml", False),
 ]
 
 CATEGORY = "Automaton"
@@ -22,7 +23,7 @@ BUTTON_TITLES = {
 }
 
 commands = []
-for action_id, action_title, has_all, icon, _, _ in ACTIONS:
+for action_id, action_title, has_all, icon, _, _, _ in ACTIONS:
     active_command = {
         "command": f"automaton.{action_id}",
         "title": f"{action_title} (current file's game)",
@@ -82,7 +83,7 @@ package = {
     "name": "automaton-vscode",
     "displayName": "Automaton tools",
     "description": "Run, compile, deploy, release and pull for the AutomatonWorks Python repos and the manager",
-    "version": "0.13.2",
+    "version": "0.14.0",
     "publisher": "automatonworks",
     "engines": {"vscode": "^1.85.0"},
     "icon": "icon.png",
@@ -90,8 +91,9 @@ package = {
     "activationEvents": ["workspaceContains:**/run.py"],
     # read by projects.js and game_commands.js; VS Code ignores it
     "automatonActions": [
-        {"id": action_id, "title": action_title, "runnableOnly": runnable_only, "requires": requires}
-        for action_id, action_title, _, _, runnable_only, requires in ACTIONS
+        {"id": action_id, "title": action_title, "runnableOnly": runnable_only, "requires": requires,
+         "needsDeployTarget": needs_deploy_target}
+        for action_id, action_title, _, _, runnable_only, requires, needs_deploy_target in ACTIONS
     ],
     "contributes": {
         "commands": commands,
@@ -144,6 +146,30 @@ package = {
                     "type": "string",
                     "default": "python",
                     "description": "Python executable that starts build.py (it re-runs itself inside the project .venv)"
+                },
+                "automaton.deployTargets": {
+                    "type": "object",
+                    "default": {},
+                    "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                            "ssh": {
+                                "type": "string",
+                                "description": "SSH destination: a Host from ~/.ssh/config or user@host."
+                            },
+                            "command": {
+                                "type": "string",
+                                "description": "Shell command run there that deploys the project."
+                            }
+                        },
+                        "required": ["ssh", "command"]
+                    },
+                    "markdownDescription": (
+                        "Where Deploy sends each project (key: folder name). Deploy runs `ssh <ssh> <command>`; "
+                        "a project without an entry has no Deploy. Example: "
+                        "`{\"Manager\": {\"ssh\": \"myserver\", \"command\": "
+                        "\"cd /opt/automaton-manager && docker compose pull && docker compose up -d\"}}`"
+                    )
                 }
             }
         }

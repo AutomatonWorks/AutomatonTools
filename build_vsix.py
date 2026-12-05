@@ -91,6 +91,7 @@ def build(seed_installed):
         archive.write(ROOT / "game_commands.js", "extension/game_commands.js")
         archive.write(ROOT / "git_sync.js", "extension/git_sync.js")
         archive.write(ROOT / "executions.js", "extension/executions.js")
+        archive.write(ROOT / "deploy_targets.js", "extension/deploy_targets.js")
         archive.write(ROOT / "process_kill.js", "extension/process_kill.js")
         archive.write(ROOT / "python_buttons.js", "extension/python_buttons.js")
         archive.write(ROOT / "self_update.js", "extension/self_update.js")

@@ -16,8 +16,9 @@ All under `Automaton:` in the Command Palette. Each action (Run, Compile, Deploy
 
 - **Run**: starts `run.py` from the project's `.venv`. Running it again restarts it.
 - **Compile**: runs `build.py` and writes `.compiled\<APP_NAME>.exe`. If an auto is running it'll be closed first before compiling.
-- **Deploy**: only for repos with a `deploy.py`.
-- **Release**: only for repos with `.github/workflows/release.yml`. Asks for confirmation (shows the version, warns about unpushed commits), starts the workflow on `main`, and links the release or the failed run when it's done.
+- **Deploy**: only for projects with an entry in `automaton.deployTargets`. Runs `ssh <ssh> <command>` with that entry, so each person points it at their own server.
+- **Compile and Deploy**: Compile without the after-build dialog, then Deploy.
+- **Release**: only for repos with `.github/workflows/release.yml`. Asks for confirmation (shows the version; with unpushed commits on `main` it offers Push and Release), starts the workflow on `main`, and links the release or the failed run when it's done.
 
 The editor title bar gets Run and Compile buttons (play and cog button) on any project file, and the status bar gets a Compile button.
 In our auto projects, the Python extension's own run buttons are hidden so they don't get pressed by mistake and the debug buttons only show on `src\Main.py`.
@@ -45,6 +46,18 @@ The extension checks GitHub for a new release at startup and every 6 hours, asks
 | `Auto Fetch` | Background fetch on or off (default on). |
 | `Auto Fetch Seconds` | Seconds between fetches (default 60, minimum 10). |
 | `Python Path` | Python used to start `build.py`. |
+| `Deploy Targets` | Per project folder, `ssh` (a Host from `~/.ssh/config` or `user@host`) and the `command` that deploys it there. Edit in settings.json. |
+
+Example, for the Manager's Docker image on a server:
+
+```json
+"automaton.deployTargets": {
+    "Manager": {
+        "ssh": "myserver",
+        "command": "cd /opt/automaton-manager && docker compose pull && docker compose up -d"
+    }
+}
+```
 
 Changing `automaton.projects` adds or removes the per-project commands after a window reload.
 

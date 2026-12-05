@@ -72,7 +72,9 @@ function registerGameCommands(context, runActionOnFolder) {
     context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(refresh));
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration((event) => {
-            if (event.affectsConfiguration("automaton.projects") || event.affectsConfiguration("automaton.notRunnable")) {
+            const changed = ["automaton.projects", "automaton.notRunnable", "automaton.deployTargets"]
+                .some((setting) => event.affectsConfiguration(setting));
+            if (changed) {
                 refresh();
             }
         })

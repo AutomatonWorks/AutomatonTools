@@ -1,14 +1,18 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
+const { deployTarget } = require("./deploy_targets");
 
 function venvPython(game) {
     return path.join(game.root, ".venv", "Scripts", "python.exe");
 }
 
 function missingPrerequisite(action, game) {
-    if (((action === "run") || (action === "deploy")) && !fs.existsSync(venvPython(game))) {
+    if ((action === "run") && !fs.existsSync(venvPython(game))) {
         return `${game.displayName}: ${venvPython(game)} not found, create the .venv first (python -m uv sync).`;
+    }
+    if ((action === "deploy") && (deployTarget(game.label) === null)) {
+        return `${game.displayName} has no entry in Automaton: Deploy Targets.`;
     }
     return null;
 }
@@ -19,7 +23,9 @@ function buildExecution(action, game, unattended) {
         return new vscode.ProcessExecution(venvPython(game), [path.join(game.root, "run.py")], { cwd: game.root });
     }
     if (action === "deploy") {
-        return new vscode.ProcessExecution(venvPython(game), [path.join(game.root, "deploy.py")], { cwd: game.root });
+        const target = deployTarget(game.label);
+        // BatchMode: a missing key fails at once instead of waiting on a password prompt nobody sees
+        return new vscode.ProcessExecution("ssh", ["-o", "BatchMode=yes", target.ssh, target.command], { cwd: game.root });
     }
     const pythonPath = vscode.workspace.getConfiguration("automaton").get("pythonPath");
     const buildArgs = [path.join(game.root, "build.py")];
