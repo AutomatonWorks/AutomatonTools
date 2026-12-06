@@ -10,14 +10,14 @@ All under `Automaton:` in the Command Palette. Each action (Run, Compile, Deploy
 - `<Action>...`: pick a project from a list.
 - `<Action> <Project>`: one command per project, e.g. `Run ZZZ`.
 
-`Compile All` compiles every project in `automaton.allProjects`. To change that list edit `Choose projects for All`.
+`Compile All` compiles every project in `automaton.allProjects` at once, each in its own terminal. To change that list edit `Choose projects for All`.
 
 # Actions:
 
 - **Run**: starts `run.py` from the project's `.venv`. Running it again restarts it.
 - **Compile**: runs `build.py` and writes `.compiled\<APP_NAME>.exe`. If an auto is running it'll be closed first before compiling.
 - **Deploy**: a project with a `deploy.py` runs it here with its `.venv`, so what goes is this machine's commits (the Manager's builds its image on the server from them). A project without one needs an entry in `automaton.deployTargets` and runs `ssh <ssh> <command>` with it, so each person points it at their own server.
-- **Compile and Deploy**: Compile without the after-build dialog, then Deploy.
+- **Compile and Deploy**: Compile without the after-build dialog and Deploy at the same time, each in its own terminal. Deploy sends the commits, not the exe, so it doesn't wait for the build.
 - **Release**: only for repos with `.github/workflows/release.yml`. Asks for confirmation (shows the version; with unpushed commits on `main` it offers Push and Release), starts the workflow on `main`, and links the release or the failed run when it's done.
 
 The editor title bar gets Run and Compile buttons (play and cog button) on any project file, and the status bar gets a Compile button.

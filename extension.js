@@ -101,12 +101,10 @@ async function runAction(action, game, unattended = false) {
     if (action === "release") {
         return releaseProject(game);
     }
+    // Deploy ships committed source and builds on the target, so it never needs the local exe and runs alongside.
     if (action === "compiledeploy") {
-        const compileExit = await runAction("compile", game, true);
-        if (compileExit !== 0) {
-            return compileExit;
-        }
-        return runAction("deploy", game);
+        const exitCodes = await Promise.all([runAction("compile", game, true), runAction("deploy", game)]);
+        return exitCodes.find((exitCode) => exitCode !== 0) ?? 0;
     }
     const missing = missingPrerequisite(action, game);
     if (missing !== null) {
@@ -137,9 +135,8 @@ async function runActionOnAll(action) {
         vscode.window.showErrorMessage("No project is included in All, use \"Automaton: Choose projects for All\".");
         return;
     }
-    for (const game of games) {
-        await runAction(action, game, true);
-    }
+    // Each task gets its own terminal: VS Code only reuses the shared one once its task has ended.
+    await Promise.all(games.map((game) => runAction(action, game, true)));
 }
 
 async function runActionOnFolder(action, folder) {
