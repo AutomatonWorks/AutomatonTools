@@ -1,7 +1,7 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
-const { deployTarget } = require("./deploy_targets");
+const { canDeploy, deployScript, deployTarget } = require("./deploy_targets");
 
 function venvPython(game) {
     return path.join(game.root, ".venv", "Scripts", "python.exe");
@@ -11,8 +11,11 @@ function missingPrerequisite(action, game) {
     if ((action === "run") && !fs.existsSync(venvPython(game))) {
         return `${game.displayName}: ${venvPython(game)} not found, create the .venv first (python -m uv sync).`;
     }
-    if ((action === "deploy") && (deployTarget(game.label) === null)) {
-        return `${game.displayName} has no entry in Automaton: Deploy Targets.`;
+    if ((action === "deploy") && deployScript(game.root) && !fs.existsSync(venvPython(game))) {
+        return `${game.displayName}: ${venvPython(game)} not found, create the .venv first (python -m uv sync).`;
+    }
+    if ((action === "deploy") && !canDeploy(game.root, game.label)) {
+        return `${game.displayName} has no deploy.py and no entry in Automaton: Deploy Targets.`;
     }
     return null;
 }
@@ -21,6 +24,9 @@ function missingPrerequisite(action, game) {
 function buildExecution(action, game, unattended) {
     if (action === "run") {
         return new vscode.ProcessExecution(venvPython(game), [path.join(game.root, "run.py")], { cwd: game.root });
+    }
+    if ((action === "deploy") && deployScript(game.root)) {
+        return new vscode.ProcessExecution(venvPython(game), [deployScript(game.root)], { cwd: game.root });
     }
     if (action === "deploy") {
         const target = deployTarget(game.label);

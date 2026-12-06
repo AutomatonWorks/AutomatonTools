@@ -1,7 +1,7 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
-const { deployTarget } = require("./deploy_targets");
+const { canDeploy } = require("./deploy_targets");
 
 // The installed manifest's action rules; an update passes the new manifest's ones instead.
 const OWN_ACTIONS = require("./package.json").automatonActions;
@@ -34,7 +34,7 @@ function availableActions(root, label, runnable, actionDefs) {
     return actionDefs
         .filter((action) => runnable || !action.runnableOnly)
         .filter((action) => (action.requires === null) || fs.existsSync(path.join(root, action.requires)))
-        .filter((action) => !action.needsDeployTarget || (deployTarget(label) !== null))
+        .filter((action) => !action.needsDeployTarget || canDeploy(root, label))
         .map((action) => action.id);
 }
 

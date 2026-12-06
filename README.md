@@ -16,7 +16,7 @@ All under `Automaton:` in the Command Palette. Each action (Run, Compile, Deploy
 
 - **Run**: starts `run.py` from the project's `.venv`. Running it again restarts it.
 - **Compile**: runs `build.py` and writes `.compiled\<APP_NAME>.exe`. If an auto is running it'll be closed first before compiling.
-- **Deploy**: only for projects with an entry in `automaton.deployTargets`. Runs `ssh <ssh> <command>` with that entry, so each person points it at their own server.
+- **Deploy**: a project with a `deploy.py` runs it here with its `.venv`, so what goes is this machine's commits (the Manager's builds its image on the server from them). A project without one needs an entry in `automaton.deployTargets` and runs `ssh <ssh> <command>` with it, so each person points it at their own server.
 - **Compile and Deploy**: Compile without the after-build dialog, then Deploy.
 - **Release**: only for repos with `.github/workflows/release.yml`. Asks for confirmation (shows the version; with unpushed commits on `main` it offers Push and Release), starts the workflow on `main`, and links the release or the failed run when it's done.
 
@@ -46,15 +46,15 @@ The extension checks GitHub for a new release at startup and every 6 hours, asks
 | `Auto Fetch` | Background fetch on or off (default on). |
 | `Auto Fetch Seconds` | Seconds between fetches (default 60, minimum 10). |
 | `Python Path` | Python used to start `build.py`. |
-| `Deploy Targets` | Per project folder, `ssh` (a Host from `~/.ssh/config` or `user@host`) and the `command` that deploys it there. Edit in settings.json. |
+| `Deploy Targets` | Per project folder without a `deploy.py`, `ssh` (a Host from `~/.ssh/config` or `user@host`) and the `command` that deploys it there. Edit in settings.json. |
 
-Example, for the Manager's Docker image on a server:
+Example, for a project deployed by pulling its Docker image on a server:
 
 ```json
 "automaton.deployTargets": {
-    "Manager": {
+    "Site": {
         "ssh": "myserver",
-        "command": "cd /opt/automaton-manager && docker compose pull && docker compose up -d"
+        "command": "cd /opt/site && docker compose pull && docker compose up -d"
     }
 }
 ```

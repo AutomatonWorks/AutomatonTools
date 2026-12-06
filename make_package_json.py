@@ -6,7 +6,7 @@ DEFAULT_ALL = ["GI-Automaton", "ZZZ-Automaton"]
 DEFAULT_PULL = DEFAULT_PROJECTS + ["GUI", "commons", "Yorha", "internal-tools", "AutomatonTools"]
 
 # id, title, has All, editor icon, only for runnable projects, file the project needs (relative to its root),
-# needs an entry in automaton.deployTargets
+# needs a deploy.py or an entry in automaton.deployTargets
 ACTIONS = [
     ("run", "Run", False, "$(play)", True, None, False),
     ("compile", "Compile", True, "$(gear)", True, None, False),
@@ -83,7 +83,7 @@ package = {
     "name": "automaton-vscode",
     "displayName": "Automaton tools",
     "description": "Run, compile, deploy, release and pull for the AutomatonWorks Python repos and the manager",
-    "version": "0.14.0",
+    "version": "0.14.1",
     "publisher": "automatonworks",
     "engines": {"vscode": "^1.85.0"},
     "icon": "icon.png",
@@ -165,10 +165,11 @@ package = {
                         "required": ["ssh", "command"]
                     },
                     "markdownDescription": (
-                        "Where Deploy sends each project (key: folder name). Deploy runs `ssh <ssh> <command>`; "
-                        "a project without an entry has no Deploy. Example: "
-                        "`{\"Manager\": {\"ssh\": \"myserver\", \"command\": "
-                        "\"cd /opt/automaton-manager && docker compose pull && docker compose up -d\"}}`"
+                        "Where Deploy sends each project without a deploy.py (key: folder name). Deploy runs "
+                        "`ssh <ssh> <command>`; a project with a deploy.py runs that instead, and one with neither "
+                        "has no Deploy. Example: "
+                        "`{\"Site\": {\"ssh\": \"myserver\", \"command\": "
+                        "\"cd /opt/site && docker compose pull && docker compose up -d\"}}`"
                     )
                 }
             }
