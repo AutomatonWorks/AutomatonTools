@@ -9,6 +9,8 @@ const { registerPythonButtons } = require("./python_buttons");
 const { registerSelfUpdate } = require("./self_update");
 const { releaseProject } = require("./release");
 const { registerEpochTimes } = require("./epoch_times");
+const { waitForExitCode, waitForEnd } = require("./task_wait");
+const { ensureVenv } = require("./venv_setup");
 
 const ACTION_IDS = ["run", "compile", "deploy", "compiledeploy", "release"];
 const NO_ALL_ACTIONS = ["run", "deploy", "compiledeploy", "release"];
@@ -55,28 +57,6 @@ const ACTION_TITLES = {
     release: "Release",
 };
 
-function waitForExitCode(execution) {
-    return new Promise((resolve) => {
-        const subscription = vscode.tasks.onDidEndTaskProcess((event) => {
-            if (event.execution === execution) {
-                subscription.dispose();
-                resolve(event.exitCode);
-            }
-        });
-    });
-}
-
-function waitForEnd(execution) {
-    return new Promise((resolve) => {
-        const subscription = vscode.tasks.onDidEndTask((event) => {
-            if (event.execution === execution) {
-                subscription.dispose();
-                resolve();
-            }
-        });
-    });
-}
-
 // A second execution of a running task makes VS Code ask which instance to terminate; restart it ourselves instead.
 async function stopPreviousRuns(action, game) {
     const previous = vscode.tasks.taskExecutions.filter((execution) => {
@@ -109,6 +89,9 @@ async function runAction(action, game, unattended = false) {
     const missing = missingPrerequisite(action, game);
     if (missing !== null) {
         vscode.window.showErrorMessage(missing);
+        return null;
+    }
+    if (!(await ensureVenv(action, game))) {
         return null;
     }
     await killReplacedProcess(action, game);

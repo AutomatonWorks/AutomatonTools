@@ -1,19 +1,9 @@
 const vscode = require("vscode");
-const fs = require("fs");
 const path = require("path");
 const { canDeploy, deployScript, deployTarget } = require("./deploy_targets");
-
-function venvPython(game) {
-    return path.join(game.root, ".venv", "Scripts", "python.exe");
-}
+const { venvPython } = require("./venv_setup");
 
 function missingPrerequisite(action, game) {
-    if ((action === "run") && !fs.existsSync(venvPython(game))) {
-        return `${game.displayName}: ${venvPython(game)} not found, create the .venv first (python -m uv sync).`;
-    }
-    if ((action === "deploy") && deployScript(game.root) && !fs.existsSync(venvPython(game))) {
-        return `${game.displayName}: ${venvPython(game)} not found, create the .venv first (python -m uv sync).`;
-    }
     if ((action === "deploy") && !canDeploy(game.root, game.label)) {
         return `${game.displayName} has no deploy.py and no entry in Automaton: Deploy Targets.`;
     }
