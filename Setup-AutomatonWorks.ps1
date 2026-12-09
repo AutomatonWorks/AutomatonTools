@@ -1,13 +1,16 @@
-# Clones the AutomatonWorks repos, builds the shared ZZZ venv and a ready VS Code workspace.
+# Clones the AutomatonWorks repos (the games, their libraries and the Manager), builds the shared ZZZ venv and a ready
+# VS Code workspace.
 # Run: powershell -ExecutionPolicy Bypass -File Setup-AutomatonWorks.ps1
 
 $ErrorActionPreference = "Stop"
 
 $ORG_URL = "https://github.com/AutomatonWorks"
 # Workspace order
-$REPOS = @("commons", "GUI", "Yorha", "GI-Automaton", "HSR-Automaton", "ZZZ-Automaton")
+$REPOS = @("Manager", "commons", "GUI", "Yorha", "GI-Automaton", "HSR-Automaton", "ZZZ-Automaton")
 # Repos installed editable into the ZZZ venv, which every folder in the workspace uses
-$EDITABLE_REPOS = @("commons", "GUI", "Yorha", "ZZZ-Automaton")
+$EDITABLE_REPOS = @("commons", "GUI", "Yorha", "GI-Automaton", "HSR-Automaton", "ZZZ-Automaton", "Manager")
+# Dev tools (pytest, ruff...) of the venv's own repo come from its dev group; these repos add theirs
+$EXTRA_DEV_GROUPS = @("Manager")
 $VENV_REPO = "ZZZ-Automaton"
 $PYTHON_VERSION = "3.14"
 $VSCODE_PROFILE = "AutomatonWorks"
@@ -87,6 +90,9 @@ function New-Venv([string]$worksDir) {
             Invoke-Native "uv" @("venv", "--python", $PYTHON_VERSION, ".venv")
         }
         $installArgs = @("pip", "install", "--python", $venvPython, "--group", "dev")
+        foreach ($repo in $EXTRA_DEV_GROUPS) {
+            $installArgs += @("--group", "$(Join-Path $worksDir "$repo\pyproject.toml"):dev")
+        }
         foreach ($repo in $EDITABLE_REPOS) {
             $installArgs += @("-e", (Join-Path $worksDir $repo))
         }
