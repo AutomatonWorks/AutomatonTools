@@ -103,30 +103,7 @@ function New-Venv([string]$worksDir) {
     }
 }
 
-# Pylance cannot follow the editable import hook (package -> flat src/), so it reads these junctions instead
-function New-PylancePaths([string]$worksDir) {
-    $linksDir = Join-Path $worksDir ".pylance-paths"
-    New-Item -ItemType Directory -Force -Path $linksDir | Out-Null
-    foreach ($repo in $REPOS) {
-        $setupFile = Join-Path $worksDir "$repo\setup.py"
-        if (-not (Test-Path $setupFile)) {
-            continue
-        }
-        $match = Select-String -Path $setupFile -Pattern '^PACKAGE = "(\w+)"$'
-        if ($null -eq $match) {
-            continue
-        }
-        $package = $match.Matches[0].Groups[1].Value
-        $link = Join-Path $linksDir $package
-        if (Test-Path $link) {
-            continue
-        }
-        New-Item -ItemType Junction -Path $link -Target (Join-Path $worksDir "$repo\src") | Out-Null
-    }
-    return $linksDir
-}
-
-function Write-Workspace([string]$worksDir, [string]$linksDir) {
+function Write-Workspace([string]$worksDir) {
     $folders = @()
     foreach ($repo in $REPOS) {
         $folders += [ordered]@{ name = $repo; path = $repo }
@@ -134,7 +111,6 @@ function Write-Workspace([string]$worksDir, [string]$linksDir) {
     $settings = [ordered]@{
         "python.defaultInterpreterPath" = "`${workspaceFolder:$VENV_REPO}/.venv/Scripts/python.exe"
         "python.testing.pytestEnabled" = $true
-        "python.analysis.extraPaths" = @($linksDir.Replace("\", "/"))
         "editor.foldingImportsByDefault" = $true
         "[python]" = [ordered]@{
             "editor.codeActionsOnSave" = [ordered]@{
@@ -199,8 +175,7 @@ Write-Host "Setting up $worksDir"
 
 Copy-Repos $worksDir
 New-Venv $worksDir
-$linksDir = New-PylancePaths $worksDir
-$workspaceFile = Write-Workspace $worksDir $linksDir
+$workspaceFile = Write-Workspace $worksDir
 Install-Extensions
 
 Write-Host "Done. Opening $workspaceFile"

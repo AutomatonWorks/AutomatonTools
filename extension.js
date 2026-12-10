@@ -15,7 +15,7 @@ const { ensureVenv } = require("./venv_setup");
 const ACTION_IDS = ["run", "compile", "deploy", "compiledeploy", "release"];
 const NO_ALL_ACTIONS = ["run", "deploy", "compiledeploy", "release"];
 const TOOLS_FOLDERS = [".tools", "tools"];
-const MAIN_FILE = path.join("src", "main.py");
+const MAIN_FILE = "main.py";
 
 function isInside(root, file) {
     const relative = path.relative(root, file);
@@ -36,7 +36,7 @@ function isInToolsFolder(game, file) {
 }
 
 function isProjectMain(game, file) {
-    return path.relative(game.root, file).toLowerCase() === MAIN_FILE;
+    return path.relative(game.root, file).toLowerCase() === path.join(game.codeFolder, MAIN_FILE).toLowerCase();
 }
 
 function allowsAction(game, action) {

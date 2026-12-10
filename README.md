@@ -21,7 +21,7 @@ All under `Automaton:` in the Command Palette. Each action (Run, Compile, Deploy
 - **Release**: only for repos with `.github/workflows/release.yml`. Asks for confirmation (shows the version; with unpushed commits on `main` it offers Push and Release), starts the workflow on `main`, and links the release or the failed run when it's done.
 
 The editor title bar gets Run and Compile buttons (play and cog button) on any project file, and the status bar gets a Compile button.
-In our auto projects, the Python extension's own run buttons are hidden so they don't get pressed by mistake and the debug buttons only show on `src\Main.py`.
+In our auto projects, the Python extension's own run buttons are hidden so they don't get pressed by mistake and the debug buttons only show on the package's `Main.py`.
 The exception is `.tools`, you can run those like normal.
 
 ## Git

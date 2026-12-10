@@ -15,6 +15,13 @@ function stripAutomaton(name) {
     return name.replace(/^Automaton\s*|-?\s*Automaton$/i, "") || name;
 }
 
+// The top-level folder holding VERSION: the package folder in a game, src in the manager.
+function readCodeFolder(root) {
+    const folder = fs.readdirSync(root, { withFileTypes: true })
+        .find((entry) => entry.isDirectory() && fs.existsSync(path.join(root, entry.name, "VERSION")));
+    return folder ? folder.name : null;
+}
+
 // A project (a game or the manager) carries run.py and build.py at the root.
 function detectProject(root) {
     if (!fs.existsSync(path.join(root, "run.py")) || !fs.existsSync(path.join(root, "build.py"))) {
@@ -22,7 +29,7 @@ function detectProject(root) {
     }
     const buildName = readBuildAppName(root);
     const displayName = buildName.replace(/([a-z])([A-Z])/g, "$1 $2");
-    return { appName: buildName, displayName, shortName: stripAutomaton(displayName) };
+    return { appName: buildName, displayName, shortName: stripAutomaton(displayName), codeFolder: readCodeFolder(root) };
 }
 
 function folderList(setting) {

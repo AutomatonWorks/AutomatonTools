@@ -127,7 +127,7 @@ async function offerLink(show, message, label, url) {
 }
 
 async function release(game) {
-    const version = fs.readFileSync(path.join(game.root, "src", "VERSION"), "utf8").trim();
+    const version = fs.readFileSync(path.join(game.root, game.codeFolder, "VERSION"), "utf8").trim();
     const repo = await githubRepo(game.root);
     const onReleaseBranch = (await git(game.root, ["rev-parse", "--abbrev-ref", "HEAD"])) === RELEASE_BRANCH;
     const pushFirst = await confirmRelease(game, version, await unpushedCommits(game.root), onReleaseBranch);
