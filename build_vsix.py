@@ -101,6 +101,7 @@ def build(seed_installed):
         archive.write(ROOT / "epoch_format.js", "extension/epoch_format.js")
         archive.write(ROOT / "task_wait.js", "extension/task_wait.js")
         archive.write(ROOT / "venv_setup.js", "extension/venv_setup.js")
+        archive.write(ROOT / "resolution_test.js", "extension/resolution_test.js")
         archive.write(ROOT / "setup_venv.py", "extension/setup_venv.py")
         archive.write(ROOT / "icon.png", "extension/icon.png")
     return vsix

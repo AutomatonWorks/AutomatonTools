@@ -11,6 +11,7 @@ const { releaseProject } = require("./release");
 const { registerEpochTimes } = require("./epoch_times");
 const { waitForExitCode, waitForEnd } = require("./task_wait");
 const { ensureVenv } = require("./venv_setup");
+const { registerResolutionTest } = require("./resolution_test");
 
 const ACTION_IDS = ["run", "compile", "deploy", "compiledeploy", "release"];
 const NO_ALL_ACTIONS = ["run", "deploy", "compiledeploy", "release"];
@@ -203,6 +204,7 @@ function activate(context) {
     registerPythonButtons(context);
     registerSelfUpdate(context);
     registerEpochTimes(context);
+    registerResolutionTest(context);
     context.subscriptions.push(vscode.commands.registerCommand("automaton.configureAll", configureAll));
     context.subscriptions.push(vscode.commands.registerCommand("automaton.openSettings", openSettings));
     context.subscriptions.push(

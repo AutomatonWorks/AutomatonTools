@@ -68,6 +68,11 @@ commands.append({
     "category": CATEGORY,
 })
 commands.append({
+    "command": "automaton.resolutionTest",
+    "title": "Resolution test",
+    "category": CATEGORY,
+})
+commands.append({
     "command": "automaton.stop",
     "title": "Stop running games",
     "category": CATEGORY,
@@ -83,7 +88,7 @@ package = {
     "name": "automaton-vscode",
     "displayName": "Automaton tools",
     "description": "Run, compile, deploy, release and pull for the AutomatonWorks Python repos and the manager",
-    "version": "0.15.2",
+    "version": "0.16.0",
     "publisher": "automatonworks",
     "engines": {"vscode": "^1.85.0"},
     "icon": "icon.png",

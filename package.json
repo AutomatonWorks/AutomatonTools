@@ -2,7 +2,7 @@
     "name": "automaton-vscode",
     "displayName": "Automaton tools",
     "description": "Run, compile, deploy, release and pull for the AutomatonWorks Python repos and the manager",
-    "version": "0.15.2",
+    "version": "0.16.0",
     "publisher": "automatonworks",
     "engines": {
         "vscode": "^1.85.0"
@@ -124,6 +124,11 @@
             {
                 "command": "automaton.configurePull",
                 "title": "Choose repos for Fetch and Pull",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.resolutionTest",
+                "title": "Resolution test",
                 "category": "Automaton"
             },
             {
