@@ -2,7 +2,7 @@ const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 const { findGames } = require("./projects");
-const { venvPython, ensureVenv } = require("./venv_setup");
+const { venvPython, syncVenv } = require("./venv_setup");
 
 const TOOLS_FOLDER = "internal-tools";
 const E2E_FOLDER = "res_e2e";
@@ -115,7 +115,7 @@ async function resolutionTest() {
         return;
     }
     const sizes = await pickSizes(root);
-    if ((sizes === null) || !(await ensureVenv("run", entry.game))) {
+    if ((sizes === null) || !(await syncVenv("run", entry.game))) {
         return;
     }
     const args = [path.join(root, "run.py"), "--game", entry.id, "--res", sizes.join(",")];

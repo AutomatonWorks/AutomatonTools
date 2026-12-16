@@ -10,7 +10,7 @@ const { registerSelfUpdate } = require("./self_update");
 const { releaseProject } = require("./release");
 const { registerEpochTimes } = require("./epoch_times");
 const { waitForExitCode, waitForEnd } = require("./task_wait");
-const { ensureVenv } = require("./venv_setup");
+const { syncVenv } = require("./venv_setup");
 const { registerResolutionTest } = require("./resolution_test");
 
 const ACTION_IDS = ["run", "compile", "deploy", "compiledeploy", "release"];
@@ -92,11 +92,12 @@ async function runAction(action, game, unattended = false) {
         vscode.window.showErrorMessage(missing);
         return null;
     }
-    if (!(await ensureVenv(action, game))) {
-        return null;
-    }
     await killReplacedProcess(action, game);
     await stopPreviousRuns(action, game);
+    // after the stops: a client still running from the .venv keeps its files open and the sync would fail on them
+    if (!(await syncVenv(action, game))) {
+        return null;
+    }
     const task = new vscode.Task(
         // A unique runId: a task VS Code still thinks is running (reconnected after a reload, or just killed) must not
         // make it ask which instance to terminate.

@@ -6,8 +6,8 @@ const { waitForExitCode } = require("./task_wait");
 
 const SETUP_SCRIPT = path.join(__dirname, "setup_venv.py");
 
-// Compile and Deploy starts compile and deploy together; both must wait on one setup instead of syncing twice.
-const pendingSetups = new Map();
+// Compile and Deploy starts compile and deploy together; both must wait on one sync instead of syncing twice.
+const pendingSyncs = new Map();
 
 function venvPython(game) {
     return path.join(game.root, ".venv", "Scripts", "python.exe");
@@ -18,12 +18,12 @@ function needsVenv(action, game) {
     return (action === "run") || (action === "compile") || ((action === "deploy") && (deployScript(game.root) !== null));
 }
 
-async function runSetupTask(game) {
+async function runSyncTask(game) {
     const pythonPath = vscode.workspace.getConfiguration("automaton").get("pythonPath");
     const task = new vscode.Task(
-        { type: "automaton", action: "setupvenv", game: game.label, runId: Date.now() },
+        { type: "automaton", action: "syncvenv", game: game.label, runId: Date.now() },
         game.folder,
-        `Set up .venv ${game.displayName}`,
+        `Sync .venv ${game.displayName}`,
         "automaton",
         new vscode.ProcessExecution(pythonPath, [SETUP_SCRIPT], { cwd: game.root })
     );
@@ -32,20 +32,20 @@ async function runSetupTask(game) {
     return (exitCode === 0) && fs.existsSync(venvPython(game));
 }
 
-// Returns false when the .venv is still missing after the setup, and says so.
-async function ensureVenv(action, game) {
-    if (!needsVenv(action, game) || fs.existsSync(venvPython(game))) {
+// Syncs the .venv with uv.lock before every action that runs from it; returns false, and says so, when that fails.
+async function syncVenv(action, game) {
+    if (!needsVenv(action, game)) {
         return true;
     }
-    if (!pendingSetups.has(game.root)) {
-        const setup = runSetupTask(game).finally(() => pendingSetups.delete(game.root));
-        pendingSetups.set(game.root, setup);
+    if (!pendingSyncs.has(game.root)) {
+        const sync = runSyncTask(game).finally(() => pendingSyncs.delete(game.root));
+        pendingSyncs.set(game.root, sync);
     }
-    const ready = await pendingSetups.get(game.root);
+    const ready = await pendingSyncs.get(game.root);
     if (!ready) {
-        vscode.window.showErrorMessage(`${game.displayName}: setting up the .venv failed, see the "Set up .venv" terminal.`);
+        vscode.window.showErrorMessage(`${game.displayName}: syncing the .venv failed, see the "Sync .venv" terminal.`);
     }
     return ready;
 }
 
-module.exports = { ensureVenv, venvPython };
+module.exports = { syncVenv, venvPython };
