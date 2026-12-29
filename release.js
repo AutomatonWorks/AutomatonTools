@@ -1,64 +1,12 @@
 const vscode = require("vscode");
-const { execFile } = require("child_process");
+const { git, githubRepo, githubToken, github } = require("./github");
+const { hasCi, localDifferences, testsPass, ciPasses } = require("./release_checks");
 
 const RELEASE_WORKFLOW = "release.yml";
 const RELEASE_BRANCH = "main";
-const API = "https://api.github.com";
 const POLL_MS = 15 * 1000;
 
 let log = null;
-
-function git(root, args, input) {
-    return new Promise((resolve, reject) => {
-        const child = execFile("git", ["-C", root, ...args], { env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } },
-            (error, stdout, stderr) => {
-                if (error) {
-                    reject(new Error(stderr.trim() || error.message));
-                    return;
-                }
-                resolve(stdout.trim());
-            });
-        if (input !== undefined) {
-            child.stdin.end(input);
-        }
-    });
-}
-
-async function githubRepo(root) {
-    const url = await git(root, ["remote", "get-url", "origin"]);
-    const match = /github\.com[:/]([^/]+)\/([^/]+?)(\.git)?$/.exec(url);
-    if (match === null) {
-        throw new Error(`origin is not a GitHub repo (${url})`);
-    }
-    return { owner: match[1], name: match[2] };
-}
-
-// The token git pushes with, so the release needs no setup beyond a working push.
-async function githubToken(root, repo) {
-    const request = `protocol=https\nhost=github.com\npath=${repo.owner}/${repo.name}.git\n\n`;
-    const answer = await git(root, ["credential", "fill"], request);
-    const line = answer.split("\n").find((entry) => entry.startsWith("password="));
-    if (line === undefined) {
-        throw new Error("git has no GitHub credential for this repo");
-    }
-    return line.slice("password=".length);
-}
-
-async function github(token, method, route, body) {
-    const response = await fetch(`${API}${route}`, {
-        method,
-        headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/vnd.github+json",
-            "User-Agent": "automaton-vscode",
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!response.ok) {
-        throw new Error(`GitHub answered ${response.status} to ${method} ${route}: ${await response.text()}`);
-    }
-    return response.status === 204 ? null : response.json();
-}
 
 async function unpushedCommits(root) {
     await git(root, ["fetch", "origin", RELEASE_BRANCH]);
@@ -73,7 +21,7 @@ async function committedVersion(game, ref) {
 }
 
 // Returns null when cancelled, otherwise whether to push first. Only main can be pushed, as that is what gets built.
-async function confirmRelease(game, versions, unpushed, onReleaseBranch) {
+async function confirmRelease(game, versions, unpushed, onReleaseBranch, differences) {
     const canPush = (unpushed > 0) && onReleaseBranch;
     const differs = canPush && (versions.local !== versions.remote);
     const shown = differs ? `v${versions.remote} (v${versions.local} with Push and Release)` : `v${versions.remote}`;
@@ -83,10 +31,14 @@ async function confirmRelease(game, versions, unpushed, onReleaseBranch) {
     } else if (unpushed > 0) {
         warning = `\n\n${unpushed} local commit(s) are not on origin/${RELEASE_BRANCH} and will not be in it.`;
     }
+    if (differences.length > 0) {
+        warning += `\n\nThe tests here run on local files that differ from GitHub:\n${differences.join("\n")}`;
+    }
+    const check = hasCi(game) ? "Waits for the CI of the commit first." : "Runs the tests here first.";
     const buttons = canPush ? [PUSH_AND_RELEASE, RELEASE] : [RELEASE];
     const choice = await vscode.window.showWarningMessage(
         `Release ${game.displayName} ${shown}?`,
-        { modal: true, detail: `GitHub Actions tests and builds origin/${RELEASE_BRANCH}, then publishes the release.${warning}` },
+        { modal: true, detail: `${check} Then GitHub Actions tests and builds origin/${RELEASE_BRANCH}, then publishes the release.${warning}` },
         ...buttons
     );
     if (choice === undefined) {
@@ -121,6 +73,10 @@ async function offerLink(show, message, label, url) {
     }
 }
 
+async function headOf(root, ref) {
+    return git(root, ["rev-parse", ref]);
+}
+
 async function release(game) {
     const repo = await githubRepo(game.root);
     const onReleaseBranch = (await git(game.root, ["rev-parse", "--abbrev-ref", "HEAD"])) === RELEASE_BRANCH;
@@ -129,16 +85,32 @@ async function release(game) {
         remote: await committedVersion(game, `origin/${RELEASE_BRANCH}`),
         local: await committedVersion(game, "HEAD"),
     };
-    const pushFirst = await confirmRelease(game, versions, unpushed, onReleaseBranch);
+    const heads = { remote: await headOf(game.root, `origin/${RELEASE_BRANCH}`), local: await headOf(game.root, "HEAD") };
+    const testedByCi = hasCi(game);
+    const differences = testedByCi ? [] : await localDifferences(game, RELEASE_BRANCH);
+    const pushFirst = await confirmRelease(game, versions, unpushed, onReleaseBranch, differences);
     if (pushFirst === null) {
+        return null;
+    }
+    const sha = pushFirst ? heads.local : heads.remote;
+    if (!testedByCi && !(await testsPass(game))) {
         return null;
     }
     if (pushFirst) {
         log.appendLine(`${game.displayName}: pushing ${RELEASE_BRANCH}`);
-        await git(game.root, ["push", "origin", RELEASE_BRANCH]);
+        // the confirmed commit, not one made during the tests
+        await git(game.root, ["push", "origin", `${sha}:refs/heads/${RELEASE_BRANCH}`]);
     }
     const version = pushFirst ? versions.local : versions.remote;
     const token = await githubToken(game.root, repo);
+    if (testedByCi && !(await ciPasses(game, token, repo, sha, RELEASE_BRANCH))) {
+        return null;
+    }
+    // the workflow builds whatever the branch holds when it starts
+    await git(game.root, ["fetch", "origin", RELEASE_BRANCH]);
+    if ((await headOf(game.root, `origin/${RELEASE_BRANCH}`)) !== sha) {
+        throw new Error(`origin/${RELEASE_BRANCH} got new commits during the checks, start the release again.`);
+    }
     const run = await dispatchRun(token, repo);
     log.appendLine(`${game.displayName} v${version}: ${run.html_url}`);
     offerLink(vscode.window.showInformationMessage, `Release of ${game.displayName} v${version} queued.`, "Open run", run.html_url);

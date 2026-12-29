@@ -19,7 +19,7 @@ All under `Automaton:` in the Command Palette. Each action (Run, Compile, Deploy
 - **Compile**: runs `build.py` and writes `.compiled\<APP_NAME>.exe`. If an auto is running it'll be closed first before compiling.
 - **Deploy**: a project with a `deploy.py` runs it here with its `.venv`, so what goes is this machine's commits (the Manager's builds its image on the server from them). A project without one needs an entry in `automaton.deployTargets` and runs `ssh <ssh> <command>` with it, so each person points it at their own server.
 - **Compile and Deploy**: Compile without the after-build dialog and Deploy at the same time, each in its own terminal. Deploy sends the commits, not the exe, so it doesn't wait for the build.
-- **Release**: only for repos with `.github/workflows/release.yml`. Asks for confirmation (shows the version; with unpushed commits on `main` it offers Push and Release), starts the workflow on `main`, and links the release or the failed run when it's done.
+- **Release**: only for repos with `.github/workflows/release.yml`. Asks for confirmation (shows the version; with unpushed commits on `main` it offers Push and Release) and checks the commit before starting the workflow on `main`: the Manager waits for its CI run, a game runs its tests here and lists the local changes GitHub won't have. If the check doesn't pass, it stops unless you choose Release anyway. At the end it links the release or the failed run.
 
 The editor title bar gets Run and Compile buttons (play and cog button) on any project file, and the status bar gets a Compile button.
 In our auto projects, the Python extension's own run buttons are hidden so they don't get pressed by mistake and the debug buttons only show on the package's `Main.py`.

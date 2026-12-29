@@ -13,9 +13,9 @@ function venvPython(game) {
     return path.join(game.root, ".venv", "Scripts", "python.exe");
 }
 
-// build.py and deploy.py re-run themselves inside the .venv, so they need it as much as Run does.
+// build.py and deploy.py re-run themselves inside the .venv, so they need it as much as Run does. A release runs the tests.
 function needsVenv(action, game) {
-    return (action === "run") || (action === "compile") || ((action === "deploy") && (deployScript(game.root) !== null));
+    return (action === "run") || (action === "compile") || (action === "release") || ((action === "deploy") && (deployScript(game.root) !== null));
 }
 
 async function runSyncTask(game) {
