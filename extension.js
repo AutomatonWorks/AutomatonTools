@@ -1,6 +1,6 @@
 const vscode = require("vscode");
 const path = require("path");
-const { findGames, configureAll, openSettings } = require("./projects");
+const { OWN_ACTIONS, findGames, configureAll, openSettings } = require("./projects");
 const { buildExecution, missingPrerequisite } = require("./executions");
 const { registerGameCommands } = require("./game_commands");
 const { registerGitSync } = require("./git_sync");
@@ -13,7 +13,8 @@ const { waitForExitCode, waitForEnd } = require("./task_wait");
 const { syncVenv } = require("./venv_setup");
 const { registerResolutionTest } = require("./resolution_test");
 
-const ACTION_IDS = ["run", "compile", "deploy", "compiledeploy", "release"];
+const ACTION_IDS = OWN_ACTIONS.map((action) => action.id);
+const ACTION_TITLES = Object.fromEntries(OWN_ACTIONS.map((action) => [action.id, action.title]));
 const NO_ALL_ACTIONS = ["run", "deploy", "compiledeploy", "release"];
 const TOOLS_FOLDERS = [".tools", "tools"];
 const MAIN_FILE = "main.py";
@@ -49,14 +50,6 @@ async function pickGame(games, placeHolder) {
     const chosen = await vscode.window.showQuickPick(items, { placeHolder });
     return chosen ? chosen.game : null;
 }
-
-const ACTION_TITLES = {
-    run: "Run",
-    compile: "Compile",
-    deploy: "Deploy",
-    compiledeploy: "Compile and Deploy",
-    release: "Release",
-};
 
 // A second execution of a running task makes VS Code ask which instance to terminate; restart it ourselves instead.
 async function stopPreviousRuns(action, game) {

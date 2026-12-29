@@ -1,14 +1,10 @@
 const vscode = require("vscode");
-const fs = require("fs");
-const path = require("path");
 const { execFile } = require("child_process");
 
 const RELEASE_WORKFLOW = "release.yml";
 const RELEASE_BRANCH = "main";
 const API = "https://api.github.com";
 const POLL_MS = 15 * 1000;
-// a run shows up in the API a few seconds after the dispatch
-const FIND_RUN_ATTEMPTS = 12;
 
 let log = null;
 
@@ -72,9 +68,15 @@ async function unpushedCommits(root) {
 const RELEASE = "Release";
 const PUSH_AND_RELEASE = "Push and Release";
 
+async function committedVersion(game, ref) {
+    return git(game.root, ["show", `${ref}:${game.codeFolder}/VERSION`]);
+}
+
 // Returns null when cancelled, otherwise whether to push first. Only main can be pushed, as that is what gets built.
-async function confirmRelease(game, version, unpushed, onReleaseBranch) {
+async function confirmRelease(game, versions, unpushed, onReleaseBranch) {
     const canPush = (unpushed > 0) && onReleaseBranch;
+    const differs = canPush && (versions.local !== versions.remote);
+    const shown = differs ? `v${versions.remote} (v${versions.local} with Push and Release)` : `v${versions.remote}`;
     let warning = "";
     if (canPush) {
         warning = `\n\n${unpushed} local commit(s) are not pushed: Push and Release sends them first.`;
@@ -83,7 +85,7 @@ async function confirmRelease(game, version, unpushed, onReleaseBranch) {
     }
     const buttons = canPush ? [PUSH_AND_RELEASE, RELEASE] : [RELEASE];
     const choice = await vscode.window.showWarningMessage(
-        `Release ${game.displayName} v${version}?`,
+        `Release ${game.displayName} ${shown}?`,
         { modal: true, detail: `GitHub Actions tests and builds origin/${RELEASE_BRANCH}, then publishes the release.${warning}` },
         ...buttons
     );
@@ -95,17 +97,10 @@ async function confirmRelease(game, version, unpushed, onReleaseBranch) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function findRun(token, repo, dispatchedAt) {
-    const route = `/repos/${repo.owner}/${repo.name}/actions/workflows/${RELEASE_WORKFLOW}/runs?event=workflow_dispatch&per_page=5`;
-    for (let attempt = 0; attempt < FIND_RUN_ATTEMPTS; attempt++) {
-        await sleep(5000);
-        const { workflow_runs: runs } = await github(token, "GET", route);
-        const run = runs.find((candidate) => Date.parse(candidate.created_at) >= (dispatchedAt - 5000));
-        if (run !== undefined) {
-            return run;
-        }
-    }
-    throw new Error("the workflow was queued but its run never showed up");
+async function dispatchRun(token, repo) {
+    const route = `/repos/${repo.owner}/${repo.name}/actions/workflows/${RELEASE_WORKFLOW}/dispatches`;
+    const answer = await github(token, "POST", route, { ref: RELEASE_BRANCH, return_run_details: true });
+    return { id: answer.workflow_run_id, html_url: answer.html_url, status: "queued" };
 }
 
 async function waitForRun(token, repo, run, title) {
@@ -127,10 +122,14 @@ async function offerLink(show, message, label, url) {
 }
 
 async function release(game) {
-    const version = fs.readFileSync(path.join(game.root, game.codeFolder, "VERSION"), "utf8").trim();
     const repo = await githubRepo(game.root);
     const onReleaseBranch = (await git(game.root, ["rev-parse", "--abbrev-ref", "HEAD"])) === RELEASE_BRANCH;
-    const pushFirst = await confirmRelease(game, version, await unpushedCommits(game.root), onReleaseBranch);
+    const unpushed = await unpushedCommits(game.root);
+    const versions = {
+        remote: await committedVersion(game, `origin/${RELEASE_BRANCH}`),
+        local: await committedVersion(game, "HEAD"),
+    };
+    const pushFirst = await confirmRelease(game, versions, unpushed, onReleaseBranch);
     if (pushFirst === null) {
         return null;
     }
@@ -138,11 +137,9 @@ async function release(game) {
         log.appendLine(`${game.displayName}: pushing ${RELEASE_BRANCH}`);
         await git(game.root, ["push", "origin", RELEASE_BRANCH]);
     }
+    const version = pushFirst ? versions.local : versions.remote;
     const token = await githubToken(game.root, repo);
-    const dispatchedAt = Date.now();
-    await github(token, "POST", `/repos/${repo.owner}/${repo.name}/actions/workflows/${RELEASE_WORKFLOW}/dispatches`,
-        { ref: RELEASE_BRANCH });
-    const run = await findRun(token, repo, dispatchedAt);
+    const run = await dispatchRun(token, repo);
     log.appendLine(`${game.displayName} v${version}: ${run.html_url}`);
     offerLink(vscode.window.showInformationMessage, `Release of ${game.displayName} v${version} queued.`, "Open run", run.html_url);
     const finished = await waitForRun(token, repo, run, `$(cloud-upload) Release ${game.shortName}`);

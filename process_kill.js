@@ -11,11 +11,11 @@ function compiledExe(game) {
 function killTargets(action, game) {
     if (action === "run") {
         const runScript = path.join(game.root, "run.py");
-        return { hostPattern: PYTHON_HOST, exeName: null, commandLinePart: runScript, exePath: null };
+        return { hostPattern: PYTHON_HOST, exeName: null, script: runScript, exePath: null };
     }
     if (action === "compile") {
         const exePath = compiledExe(game);
-        return { hostPattern: null, exeName: path.basename(exePath), commandLinePart: null, exePath };
+        return { hostPattern: null, exeName: path.basename(exePath), script: null, exePath };
     }
     return null;
 }
@@ -36,10 +36,19 @@ function psQuote(text) {
     return `'${text.replace(/'/g, "''")}'`;
 }
 
+// The interpreter, its flags, then the script itself: a path that is merely mentioned (an editor, -m, -c) must not match.
+function scriptCommandPattern(script) {
+    const literal = script.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const argument = /\s/.test(script) ? `"${literal}"` : `"?${literal}"?`;
+    return `^\\s*("[^"]*"|[^\\s"]+)(\\s+(-[bBdEiIOPqRsSuv]+|-[XW]\\s*[^\\s"]+))*\\s+${argument}(\\s|$)`;
+}
+
 function elevatedKillScript(targets) {
     const conditions = [];
-    if (targets.commandLinePart !== null) {
-        conditions.push(`(($_.CommandLine -ne $null) -and ($_.CommandLine.ToLower().Contains(${psQuote(targets.commandLinePart.toLowerCase())})))`);
+    if (targets.script !== null) {
+        const host = psQuote(targets.hostPattern.source);
+        const command = psQuote(scriptCommandPattern(targets.script));
+        conditions.push(`(($_.Name -match ${host}) -and ($_.CommandLine -match ${command}))`);
     }
     if (targets.exePath !== null) {
         conditions.push(`($_.ExecutablePath -eq ${psQuote(targets.exePath)})`);

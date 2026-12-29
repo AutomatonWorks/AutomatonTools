@@ -9,6 +9,12 @@ PROFILE = "AutomatonWorks"
 BUILDS = ROOT / "builds"
 EXTENSIONS_DIR = Path.home() / ".vscode" / "extensions"
 
+PACKAGED_FILES = (
+    "extension.js", "projects.js", "game_commands.js", "git_sync.js", "executions.js", "deploy_targets.js",
+    "process_kill.js", "python_buttons.js", "self_update.js", "release.js", "epoch_times.js", "epoch_picker.js",
+    "epoch_format.js", "task_wait.js", "venv_setup.js", "resolution_test.js", "setup_venv.py", "icon.png",
+)
+
 CONTENT_TYPES = """<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/Content_Types">
 <Default Extension="json" ContentType="application/json"/>
@@ -86,24 +92,8 @@ def build(seed_installed):
         archive.writestr("[Content_Types].xml", CONTENT_TYPES)
         archive.writestr("extension.vsixmanifest", manifest)
         archive.writestr("extension/package.json", json.dumps(package, indent=4) + "\n")
-        archive.write(ROOT / "extension.js", "extension/extension.js")
-        archive.write(ROOT / "projects.js", "extension/projects.js")
-        archive.write(ROOT / "game_commands.js", "extension/game_commands.js")
-        archive.write(ROOT / "git_sync.js", "extension/git_sync.js")
-        archive.write(ROOT / "executions.js", "extension/executions.js")
-        archive.write(ROOT / "deploy_targets.js", "extension/deploy_targets.js")
-        archive.write(ROOT / "process_kill.js", "extension/process_kill.js")
-        archive.write(ROOT / "python_buttons.js", "extension/python_buttons.js")
-        archive.write(ROOT / "self_update.js", "extension/self_update.js")
-        archive.write(ROOT / "release.js", "extension/release.js")
-        archive.write(ROOT / "epoch_times.js", "extension/epoch_times.js")
-        archive.write(ROOT / "epoch_picker.js", "extension/epoch_picker.js")
-        archive.write(ROOT / "epoch_format.js", "extension/epoch_format.js")
-        archive.write(ROOT / "task_wait.js", "extension/task_wait.js")
-        archive.write(ROOT / "venv_setup.js", "extension/venv_setup.js")
-        archive.write(ROOT / "resolution_test.js", "extension/resolution_test.js")
-        archive.write(ROOT / "setup_venv.py", "extension/setup_venv.py")
-        archive.write(ROOT / "icon.png", "extension/icon.png")
+        for name in PACKAGED_FILES:
+            archive.write(ROOT / name, f"extension/{name}")
     return vsix
 
 

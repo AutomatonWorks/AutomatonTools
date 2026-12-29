@@ -47,36 +47,15 @@ for action_id, action_title, has_all, icon, _, _, _ in ACTIONS:
             "category": CATEGORY,
         })
 
-commands.append({
-    "command": "automaton.configureAll",
-    "title": "Choose projects for All",
-    "category": CATEGORY,
-})
-commands.append({
-    "command": "automaton.openSettings",
-    "title": "Settings",
-    "category": CATEGORY,
-})
-commands.append({
-    "command": "automaton.pull.all",
-    "title": "Fetch and Pull All",
-    "category": CATEGORY,
-})
-commands.append({
-    "command": "automaton.configurePull",
-    "title": "Choose repos for Fetch and Pull",
-    "category": CATEGORY,
-})
-commands.append({
-    "command": "automaton.resolutionTest",
-    "title": "Resolution test",
-    "category": CATEGORY,
-})
-commands.append({
-    "command": "automaton.stop",
-    "title": "Stop running games",
-    "category": CATEGORY,
-})
+for command_id, title in (
+    ("configureAll", "Choose projects for All"),
+    ("openSettings", "Settings"),
+    ("pull.all", "Fetch and Pull All"),
+    ("configurePull", "Choose repos for Fetch and Pull"),
+    ("resolutionTest", "Resolution test"),
+    ("stop", "Stop running games"),
+):
+    commands.append({"command": f"automaton.{command_id}", "title": title, "category": CATEGORY})
 
 BUTTON_WHEN = "automaton.inPythonProject"
 EDITOR_BUTTONS = [
@@ -88,7 +67,7 @@ package = {
     "name": "automaton-vscode",
     "displayName": "Automaton tools",
     "description": "Run, compile, deploy, release and pull for the AutomatonWorks Python repos and the manager",
-    "version": "0.16.2",
+    "version": "0.16.3",
     "publisher": "automatonworks",
     "engines": {"vscode": "^1.85.0"},
     "icon": "icon.png",

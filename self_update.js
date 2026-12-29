@@ -2,7 +2,7 @@ const vscode = require("vscode");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { carryProjectCommands } = require("./game_commands");
+const { carryProjectCommands, offerReload } = require("./game_commands");
 
 const LATEST_RELEASE_URL = "https://api.github.com/repos/AutomatonWorks/AutomatonTools/releases/latest";
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -49,16 +49,6 @@ function installedManifest(context, version) {
     return path.join(path.dirname(context.extensionPath), `${extensionId}-${version}`, "package.json");
 }
 
-async function offerReload(version) {
-    const choice = await vscode.window.showInformationMessage(
-        `Automaton tools ${version} is installed, reload the window to use it.`,
-        "Reload"
-    );
-    if (choice === "Reload") {
-        await vscode.commands.executeCommand("workbench.action.reloadWindow");
-    }
-}
-
 // Each version is offered once per window: an ignored or dismissed offer comes back at the next start.
 async function checkForUpdate(context, log, offered) {
     const current = context.extension.packageJSON.version;
@@ -82,7 +72,7 @@ async function checkForUpdate(context, log, offered) {
     if (fs.existsSync(manifestPath)) {
         carryProjectCommands(manifestPath);
     }
-    offerReload(release.version);
+    offerReload(`Automaton tools ${release.version} is installed, reload the window to use it.`);
     return true;
 }
 

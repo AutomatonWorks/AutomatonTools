@@ -1,6 +1,7 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
+const { offerReload } = require("./game_commands");
 
 // The old AHK-era extension sets automaton.inPythonProject in the same shared extension folders, so these keys are our own.
 const OUR_KEY = "automatonWorks.blockPythonRun";
@@ -52,21 +53,11 @@ function patchPythonButtons() {
     return changed;
 }
 
-async function offerReload() {
-    const choice = await vscode.window.showInformationMessage(
-        "Automaton: the Python run and debug buttons were limited in the projects, reload the window to apply it.",
-        "Reload"
-    );
-    if (choice === "Reload") {
-        await vscode.commands.executeCommand("workbench.action.reloadWindow");
-    }
-}
-
 // An update of a Python extension brings its manifest back unpatched.
 function registerPythonButtons(context) {
     const refresh = () => {
         if (patchPythonButtons()) {
-            offerReload();
+            offerReload("Automaton: the Python run and debug buttons were limited in the projects, reload the window to apply it.");
         }
     };
     context.subscriptions.push(vscode.extensions.onDidChange(refresh));

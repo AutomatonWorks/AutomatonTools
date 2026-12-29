@@ -36,11 +36,8 @@ function writeProjectCommands(manifestPath, specs, actionDefs) {
     return true;
 }
 
-async function offerReload() {
-    const choice = await vscode.window.showInformationMessage(
-        "Automaton: the per-project commands changed, reload the window to see them in the palette.",
-        "Reload"
-    );
+async function offerReload(message) {
+    const choice = await vscode.window.showInformationMessage(message, "Reload");
     if (choice === "Reload") {
         await vscode.commands.executeCommand("workbench.action.reloadWindow");
     }
@@ -64,7 +61,7 @@ function registerGameCommands(context, runActionOnFolder) {
             }
         }
         if (writeProjectCommands(path.join(context.extensionPath, "package.json"), specs, OWN_ACTIONS)) {
-            offerReload();
+            offerReload("Automaton: the per-project commands changed, reload the window to see them in the palette.");
         }
     };
 
@@ -88,4 +85,4 @@ function carryProjectCommands(manifestPath) {
     writeProjectCommands(manifestPath, commandSpecs(newActions), newActions);
 }
 
-module.exports = { registerGameCommands, carryProjectCommands };
+module.exports = { registerGameCommands, carryProjectCommands, offerReload };
