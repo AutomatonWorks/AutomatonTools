@@ -12,6 +12,7 @@ const { registerEpochTimes } = require("./epoch_times");
 const { waitForExitCode, waitForEnd } = require("./task_wait");
 const { syncVenv } = require("./venv_setup");
 const { registerResolutionTest } = require("./resolution_test");
+const { registerCi } = require("./ci");
 
 const ACTION_IDS = OWN_ACTIONS.map((action) => action.id);
 const ACTION_TITLES = Object.fromEntries(OWN_ACTIONS.map((action) => [action.id, action.title]));
@@ -192,6 +193,7 @@ function registerStatusItem(context) {
 }
 
 function activate(context) {
+    registerCi(context);
     registerActionCommands(context);
     registerGameCommands(context, runActionOnFolder);
     registerGitSync(context);

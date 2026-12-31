@@ -2,7 +2,7 @@
     "name": "automaton-vscode",
     "displayName": "Automaton tools",
     "description": "Run, compile, deploy, release and pull for the AutomatonWorks Python repos and the manager",
-    "version": "0.17.0",
+    "version": "0.19.0",
     "publisher": "automatonworks",
     "engines": {
         "vscode": "^1.85.0"
@@ -10,8 +10,41 @@
     "icon": "icon.png",
     "main": "./extension.js",
     "activationEvents": [
-        "workspaceContains:**/run.py"
+        "workspaceContains:**/run.py",
+        "workspaceContains:.tools/ci.py"
     ],
+    "automatonCiProjects": {
+        "Manager": "Manager",
+        "Genshin": "GI-Automaton",
+        "HSR": "HSR-Automaton",
+        "ZZZ": "ZZZ-Automaton",
+        "Base": "Base-Automaton",
+        "SP": "SP-Automaton",
+        "Commons": "commons",
+        "GUI": "GUI",
+        "Yorha": "Yorha"
+    },
+    "automatonCiDependencies": {
+        "Commons": [
+            "Yorha",
+            "GUI"
+        ],
+        "Genshin": [
+            "Commons"
+        ],
+        "HSR": [
+            "Commons"
+        ],
+        "ZZZ": [
+            "Commons"
+        ],
+        "Base": [
+            "Commons"
+        ],
+        "SP": [
+            "Commons"
+        ]
+    },
     "automatonActions": [
         {
             "id": "run",
@@ -134,6 +167,101 @@
             {
                 "command": "automaton.stop",
                 "title": "Stop running games",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.all",
+                "title": "CI All",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.select",
+                "title": "CI Select...",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.status",
+                "title": "CI Status",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.cancelAll",
+                "title": "CI Cancel All",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.manager",
+                "title": "CI Manager",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.genshin",
+                "title": "CI Genshin",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.hsr",
+                "title": "CI HSR",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.zzz",
+                "title": "CI ZZZ",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.base",
+                "title": "CI Base",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.sp",
+                "title": "CI SP",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.commons",
+                "title": "CI Commons",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.gui",
+                "title": "CI GUI",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.yorha",
+                "title": "CI Yorha",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.commons.only",
+                "title": "CI Commons Only",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.genshin.only",
+                "title": "CI Genshin Only",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.hsr.only",
+                "title": "CI HSR Only",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.zzz.only",
+                "title": "CI ZZZ Only",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.base.only",
+                "title": "CI Base Only",
+                "category": "Automaton"
+            },
+            {
+                "command": "automaton.ci.sp.only",
+                "title": "CI SP Only",
                 "category": "Automaton"
             }
         ],

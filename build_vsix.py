@@ -13,7 +13,7 @@ PACKAGED_FILES = (
     "extension.js", "projects.js", "game_commands.js", "git_sync.js", "executions.js", "deploy_targets.js",
     "process_kill.js", "python_buttons.js", "self_update.js", "release.js", "release_checks.js", "github.js",
     "epoch_times.js", "epoch_picker.js", "epoch_format.js", "task_wait.js", "venv_setup.js", "resolution_test.js",
-    "setup_venv.py", "icon.png",
+    "ci.js", "ci_terminal.js", "setup_venv.py", "icon.png",
 )
 
 CONTENT_TYPES = """<?xml version="1.0" encoding="utf-8"?>

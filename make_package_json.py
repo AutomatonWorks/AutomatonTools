@@ -16,6 +16,15 @@ ACTIONS = [
 ]
 
 CATEGORY = "Automaton"
+CI_PROJECTS = {
+    "Manager": "Manager", "Genshin": "GI-Automaton", "HSR": "HSR-Automaton", "ZZZ": "ZZZ-Automaton",
+    "Base": "Base-Automaton", "SP": "SP-Automaton", "Commons": "commons", "GUI": "GUI", "Yorha": "Yorha",
+}
+
+CI_DEPENDENCIES = {
+    "Commons": ["Yorha", "GUI"],
+    **{name: ["Commons"] for name, repo in CI_PROJECTS.items() if repo.endswith("-Automaton")},
+}
 
 BUTTON_TITLES = {
     "run": "Run automaton",
@@ -54,6 +63,12 @@ for command_id, title in (
     ("configurePull", "Choose repos for Fetch and Pull"),
     ("resolutionTest", "Resolution test"),
     ("stop", "Stop running games"),
+    ("ci.all", "CI All"),
+    ("ci.select", "CI Select..."),
+    ("ci.status", "CI Status"),
+    ("ci.cancelAll", "CI Cancel All"),
+    *((f"ci.{name.lower()}", f"CI {name}") for name in CI_PROJECTS),
+    *((f"ci.{name.lower()}.only", f"CI {name} Only") for name in CI_DEPENDENCIES),
 ):
     commands.append({"command": f"automaton.{command_id}", "title": title, "category": CATEGORY})
 
@@ -67,12 +82,14 @@ package = {
     "name": "automaton-vscode",
     "displayName": "Automaton tools",
     "description": "Run, compile, deploy, release and pull for the AutomatonWorks Python repos and the manager",
-    "version": "0.17.0",
+    "version": "0.19.0",
     "publisher": "automatonworks",
     "engines": {"vscode": "^1.85.0"},
     "icon": "icon.png",
     "main": "./extension.js",
-    "activationEvents": ["workspaceContains:**/run.py"],
+    "activationEvents": ["workspaceContains:**/run.py", "workspaceContains:.tools/ci.py"],
+    "automatonCiProjects": CI_PROJECTS,
+    "automatonCiDependencies": CI_DEPENDENCIES,
     # read by projects.js and game_commands.js; VS Code ignores it
     "automatonActions": [
         {"id": action_id, "title": action_title, "runnableOnly": runnable_only, "requires": requires,
